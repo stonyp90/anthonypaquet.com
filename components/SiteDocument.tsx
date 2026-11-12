@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google'
 import '@/design-system/maison.css'
 import '@/app/globals.css'
 import { personalInfo, siteUrl } from '@/lib/data'
+import SplashIntro from '@/components/SplashIntro'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap', preload: true })
 const playfair = Playfair_Display({
@@ -534,6 +535,7 @@ export default function SiteDocument({
     <html lang={lang} data-brand="anthony-paquet" className={`${inter.variable} ${playfair.variable} ${jetbrains.variable}`}>
       <body className="font-sans antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <SplashIntro lang={lang} />
         {children}
       </body>
     </html>
