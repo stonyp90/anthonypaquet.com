@@ -118,6 +118,11 @@ export default {
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
 
+    if (url.pathname === "/__audit-visit") {
+      await logAuditVisit(request, env, ctx);
+      return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store", "X-Audit-Visit-Logged": "1" } });
+    }
+
     if (readable && (url.pathname === "/audit" || url.pathname === "/audit/")) {
       await logAuditVisit(request, env, ctx);
       const response = await env.ASSETS.fetch(request);

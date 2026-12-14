@@ -77,6 +77,15 @@ export default function MeowBackground() {
   }
 
   useEffect(() => {
+    // Record this visit server-side (private audit log, see privacy notice).
+    try {
+      const beacon = new Blob(['1'], { type: 'text/plain' })
+      if (!navigator.sendBeacon('/__audit-visit', beacon)) {
+        void fetch('/__audit-visit', { method: 'POST', keepalive: true }).catch(() => {})
+      }
+    } catch {
+      void fetch('/__audit-visit', { method: 'POST', keepalive: true }).catch(() => {})
+    }
     // Attempt on arrival, then first interaction of any kind.
     start()
     const events = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'] as const
