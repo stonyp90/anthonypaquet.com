@@ -3,41 +3,42 @@ import MeowBackground from './meow'
 
 // Unlisted page: not linked from the site, typed URL only, never indexed.
 export const metadata: Metadata = {
-  title: 'Home Network Audit — Status',
+  title: 'Audit réseau maison — Statut',
   description:
-    'Redacted status of the home network security audit. No private network details are published.',
+    'Statut expurgé de l’audit de sécurité du réseau maison. Aucun détail privé publié. Respire.',
   robots: { index: false, follow: false },
 }
 
 type Tone = 'off' | 'none' | 'warn' | 'info'
 const cards: Array<{ icon: string; label: string; value: string; note: string; tone: Tone; flash?: boolean }> = [
-  { icon: '🛡️', label: 'UPnP · self-opening ports', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '🐾', label: 'DLNA', value: 'Off', note: 'DLNA media sharing — verified live 14 Dec 2026', tone: 'off', flash: true },
-  { icon: '🚪', label: 'Port forwarding', value: 'None', note: 'List empty, verified live', tone: 'none' },
-  { icon: '👥', label: 'Guest network', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '🌐', label: 'DMZ', value: 'Off', note: 'No device exposed', tone: 'off' },
-  { icon: '🧭', label: 'DDNS', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '📞', label: 'SIP ALG', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '🐾', label: 'STREAMING RELAY', value: 'None found', note: 'No RTMP/RTSP/SRT/HLS relay found · Tailscale UPnP forward removed · port forwarding none', tone: 'none', flash: true },
-  { icon: '🔐', label: 'WPS', value: 'Being secured', note: 'Clicked off 14 Dec 2026, verification pending', tone: 'warn' },
-  { icon: '💻', label: 'Connected devices', value: '3', note: 'Computer · phone · TV, verified live', tone: 'info' },
+  { icon: '🛡️', label: 'UPnP · ports qui s’ouvrent tout seuls', value: 'Fermé', note: 'Vérifié live le 14 déc. 2026 · respire', tone: 'off' },
+  { icon: '🐾', label: 'DLNA', value: 'Off', note: 'Partage média DLNA — vérifié live le 14 déc. 2026', tone: 'off', flash: true },
+  { icon: '🚪', label: 'Redirection de port', value: 'Aucune', note: 'Liste vide, vérifié live', tone: 'none' },
+  { icon: '👥', label: 'Réseau invité', value: 'Fermé', note: 'Vérifié live le 14 déc. 2026', tone: 'off' },
+  { icon: '🌐', label: 'DMZ', value: 'Fermé', note: 'Aucun appareil exposé', tone: 'off' },
+  { icon: '🧭', label: 'DDNS', value: 'Fermé', note: 'Vérifié live le 14 déc. 2026', tone: 'off' },
+  { icon: '📞', label: 'SIP ALG', value: 'Fermé', note: 'Vérifié live le 14 déc. 2026', tone: 'off' },
+  { icon: '🐾', label: 'STREAMING RELAY', value: 'Aucun trouvé', note: 'Aucun relais RTMP/RTSP/SRT/HLS · forward UPnP Tailscale retiré · redirection de port aucune · respire', tone: 'none', flash: true },
+  { icon: '🔐', label: 'WPS', value: 'En sécurisation', note: 'Cliqué fermé le 14 déc. 2026, vérification en attente', tone: 'warn' },
+  { icon: '💻', label: 'Appareils connectés', value: '3', note: 'Ordi · téléphone · TV, vérifié live', tone: 'info' },
 ]
 
 const pins: Array<[string, string]> = [
-  ['🏠 Home network — approximate pinpoint', 'Approximate Québec area pinpoint'],
-  ['💻 Computer — 1 connected, home area', 'Approximate location only'],
-  ['📱 Phone — 1 connected, home area', 'Approximate location only'],
-  ['📺 TV — 1 connected, home area', 'Approximate location only'],
-  ['📱 Previously connected phones', 'Seen before, not connected now — generic count only'],
+  ['🏠 Réseau maison — point approximatif', 'Région de Québec, approximatif · respire'],
+  ['💻 Ordi — 1 connecté, à la maison', 'Localisation approximative seulement'],
+  ['📱 Téléphone — 1 connecté, à la maison', 'Localisation approximative seulement'],
+  ['📺 TV — 1 connectée, à la maison', 'Localisation approximative seulement'],
+  ['📱 Téléphones déjà connectés', 'Vus avant, pas connectés là — compte générique seulement'],
 ]
 
 const alarms: Array<[string, string]> = [
-  ['Coverage gaps flagged', 'Periods without log coverage are flagged red in the private audit'],
-  ['Removed audit alarm', 'Any missing or removed audit record triggers an alarm'],
-  ['Daily refresh', 'Retroactive from 23 Sep 2026, refreshed daily, diffed against baseline'],
+  ['Trous de couverture signalés', 'Les périodes sans logs sont en rouge dans l’audit privé · respire'],
+  ['Alarme audit retiré', 'Tout audit manquant ou retiré déclenche une alarme'],
+  ['Rafraîchi chaque jour', 'Rétroactif depuis le 23 sept. 2026, comparé à la base chaque jour'],
 ]
 
-const words = ['California', 'Captain', 'Mustard', 'intelligent', 'paranoid']
+const wordsRight = ['California', 'Captain', 'Mustard', 'intelligent', 'paranoid', 'DLNA', 'STREAMING RELAY', 'UPnP', 'WPS']
+const wordsLeft = ['respire', 'respect is mutual', 'respire', 'miaou miaou', 'respect', 'respire', 'confiance', 'paix']
 
 export default function AuditPage() {
   return (
@@ -92,38 +93,42 @@ export default function AuditPage() {
         .audit-paws{font-size:16px;letter-spacing:.7em;opacity:.55;margin-top:22px;text-align:center;transform:rotate(-3deg)}
         .audit-card{border-radius:26px 26px 26px 8px}
         .audit-panel{border-radius:30px 30px 30px 10px}
+        @keyframes audit-drift-left{from{transform:translateX(112vw) translateY(0) rotate(4deg)}to{transform:translateX(-30%) translateY(42px) rotate(-4deg)}}
+        .audit-word-left{animation-name:audit-drift-left;color:#6ee7b7;opacity:.16}
+        .audit-word-right{color:#fca5a5}
+        @keyframes audit-shake{0%,100%{transform:rotate(0) translateY(0)}20%{transform:rotate(-9deg) translateY(-7px)}40%{transform:rotate(8deg) translateY(5px)}60%{transform:rotate(-7deg) translateY(-5px)}80%{transform:rotate(6deg) translateY(3px)}}
+        .audit-handshake{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+        .audit-hand{font-size:64px;display:inline-block;animation:audit-shake 1.15s ease-in-out 4;filter:drop-shadow(0 14px 28px rgba(251,191,36,.45))}
+        .audit-handshake-word{font-size:22px;font-weight:900;letter-spacing:.24em;text-transform:uppercase;color:#6ee7b7}
+        .audit-theme-strip{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 4px}
+        .audit-theme-strip span{padding:9px 16px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-weight:700}
         @media (max-width:640px){.audit-grid{grid-template-columns:1fr 1fr;gap:12px}.audit-card{padding:16px}.audit-value{font-size:23px}.audit-flash{font-size:15px}.audit-ears{gap:74px;margin-left:14px}.audit-map{height:300px}.audit-panel{padding:20px}.audit-lede{font-size:16px}}
         @media (max-width:400px){.audit-grid{grid-template-columns:1fr}}
-        @media (prefers-reduced-motion:reduce){.audit-word,.audit-dot,.audit-wrap>*,.audit-video,.audit-card,.audit-flash{animation:none}.audit-flash{opacity:1;color:#fde68a}.audit-card,.audit-channel{transition:none}}
+        @media (prefers-reduced-motion:reduce){.audit-word,.audit-dot,.audit-wrap>*,.audit-video,.audit-card,.audit-flash,.audit-hand{animation:none}.audit-flash{opacity:1;color:#fde68a}.audit-card,.audit-channel{transition:none}}
       `}</style>
-      {words.map((word, i) => (
-        <span
-          key={word}
-          className="audit-word"
-          aria-hidden="true"
-          style={{
-            top: `${7 + i * 19}%`,
-            fontSize: 34 + i * 10,
-            animationDuration: `${26 + i * 7}s`,
-            animationDelay: `${-i * 6}s`,
-          }}
-        >
+      {wordsRight.map((word, i) => (
+        <span key={`r-${word}-${i}`} className="audit-word audit-word-right" aria-hidden="true"
+          style={{ top: `${5 + i * 11}%`, fontSize: 26 + (i % 4) * 9, animationDuration: `${24 + i * 5}s`, animationDelay: `${-i * 5}s` }}>
+          {word}
+        </span>
+      ))}
+      {wordsLeft.map((word, i) => (
+        <span key={`l-${word}-${i}`} className="audit-word audit-word-left" aria-hidden="true"
+          style={{ top: `${10 + i * 12}%`, fontSize: 28 + (i % 3) * 10, animationDuration: `${28 + i * 6}s`, animationDelay: `${-i * 7}s` }}>
           {word}
         </span>
       ))}
       <div className="audit-wrap">
-        <div className="audit-kicker">🐾 Miaou miaou · 14 December 2026 🐾</div>
+        <div className="audit-handshake" aria-hidden="true"><span className="audit-hand">🤝</span><span className="audit-handshake-word">respire</span></div>
+        <div className="audit-kicker">🐾 Miaou miaou · respire · 14 décembre 2026 🐾</div>
         <div className="audit-ears" aria-hidden="true"><span>▲</span><span>▲</span></div>
-        <h1>🐱 Home Network Audit</h1>
+        <h1>🐱 Audit réseau maison</h1>
         <div className="audit-whiskers" aria-hidden="true">〰 〰 〰 &nbsp;·&nbsp; 〰 〰 〰</div>
         <p className="audit-lede">
-          Redacted status only, refreshed from a private audit stored securely
-          and updated daily. No private addresses, device identifiers, network
-          names, credentials, or configuration details — only overall status
-          and the approximate IP location.
+          Statut expurgé seulement, rafraîchi depuis un audit privé gardé en sécurité et mis à jour chaque jour. Aucune adresse privée, aucun identifiant d’appareil, aucun nom de réseau, aucun mot de passe — juste le statut général et la localisation IP approximative. Respire, tout est sous contrôle.
         </p>
         <div className="audit-badge">
-          <span className="audit-dot" /> Locked down · no relay · no open ports
+          <span className="audit-dot" /> Verrouillé · aucun relais · aucun port ouvert · respire
         </div>
 
         <div className="audit-video">
@@ -136,11 +141,13 @@ export default function AuditPage() {
           />
         </div>
         <p className="audit-muted" style={{ textAlign: 'center' }}>
-          🐱 DJ Cat — La Vermine de Québec, generated 4K. Tap the video for
-          sound, tap anywhere for the meow.
+          🐱 DJ Cat — La Vermine de Québec, généré 4K. Touche la vidéo pour le son, touche n’importe où pour le miaou. Respire.
         </p>
 
-        <section className="audit-grid" aria-label="Audit status">
+        <div className="audit-theme-strip" aria-label="Ambiance">
+          <span>🔥 Foyer</span><span>🎂 Gâteau de fête</span><span>🌴 Jungle</span><span>🎧 Vinyles DJ</span><span>🐱 Respire</span>
+        </div>
+        <section className="audit-grid" aria-label="Statut de l’audit">
           {cards.map((c) => (
             <article key={c.label} className="audit-card">
               <div className="audit-icon" aria-hidden="true">{c.icon}</div>
@@ -151,10 +158,10 @@ export default function AuditPage() {
           ))}
         </section>
 
-        <section className="audit-panel audit-alarm" aria-label="Gap and alarm status">
-          <h2>🔴 Gap &amp; alarm watch</h2>
+        <section className="audit-panel audit-alarm" aria-label="Trous et alarmes">
+          <h2>🔴 Surveillance trous &amp; alarmes</h2>
           <p className="audit-muted">
-            Status only — details stay in the private audit.
+            Statut seulement — les détails restent dans l’audit privé. Respire.
           </p>
           <ul>
             {alarms.map(([label, note]) => (
@@ -165,13 +172,13 @@ export default function AuditPage() {
           </ul>
         </section>
 
-        <section className="audit-panel" aria-label="Approximate location">
-          <h2>📍 Approximate location</h2>
+        <section className="audit-panel" aria-label="Localisation approximative">
+          <h2>📍 Localisation approximative</h2>
           <p className="audit-muted">
-            Québec area, Bell — city/region level only, never an exact address.
+            Région de Québec, Bell — ville/région seulement, jamais une adresse exacte.
           </p>
           <iframe
-            title="Approximate location map — Québec area"
+            title="Carte localisation approximative — région de Québec"
             src="https://www.google.com/maps?q=Qu%C3%A9bec%20City%2C%20QC&z=9&output=embed"
             className="audit-map"
             loading="lazy"
@@ -190,7 +197,7 @@ export default function AuditPage() {
 
         <section className="audit-panel" aria-label="La Vermine de Québec">
           <h2>🐱 La Vermine de Québec</h2>
-          <p className="audit-muted">Miaou miaou — the channel, right here.</p>
+          <p className="audit-muted">Miaou miaou — la chaîne, juste ici. Respire.</p>
           <a
             className="audit-channel"
             href="https://www.youtube.com/channel/UCb6bB-dy9iYmYFef1OrjPmw"
@@ -201,9 +208,7 @@ export default function AuditPage() {
             <MeowBackground />
           </div>
           <p className="audit-note" style={{ marginTop: 18 }}>
-            🔒 Privacy: visits to this page are logged server-side for the
-            security audit (time, IP address, approximate city/country/ISP,
-            browser). The list is private and never shown publicly.
+            🔒 Vie privée : les visites de cette page sont journalisées côté serveur pour l’audit de sécurité (heure, adresse IP, ville/pays/fournisseur approximatifs, navigateur). La liste est privée et jamais montrée publiquement. Respire.
           </p>
           <div className="audit-paws" aria-hidden="true">🐾 🐾 🐾 🐾 🐾 🐾 🐾</div>
         </section>

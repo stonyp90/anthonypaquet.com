@@ -118,10 +118,10 @@ export default function MeowBackground() {
       }}
     >
       {on
-        ? '🔇 Miaou miaou — mute'
+        ? '🔇 Miaou miaou — silence'
         : armed
-          ? '🐱 Miaou miaou — tap anywhere for cat sound'
-          : '🐱 Miaou miaou — sound on'}
+          ? '🐱 Miaou miaou — touche n’importe où, respire'
+          : '🐱 Miaou miaou — son'}
     </button>
   )
 }
