@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import MeowBackground from './meow'
+import AuditPins from './pins'
+import pinsData from './pins-data.json'
 
 // Unlisted page: not linked from the site, typed URL only, never indexed.
 export const metadata: Metadata = {
@@ -21,14 +23,6 @@ const cards: Array<{ icon: string; label: string; value: string; note: string; t
   { icon: '🐾', label: 'STREAMING RELAY', value: 'Aucun trouvé', note: 'Aucun relais RTMP/RTSP/SRT/HLS · forward UPnP retiré · redirection aucune · respire', tone: 'none', flash: true },
   { icon: '🔐', label: 'WPS', value: 'En sécurisation', note: 'Cliqué fermé le 14 déc. 2026, vérification en attente', tone: 'warn' },
   { icon: '💻', label: 'Appareils connectés', value: '3', note: 'Ordi · téléphone · TV, vérifié live', tone: 'info' },
-]
-
-const pins: Array<{ label: string; note: string; x: string; y: string }> = [
-  { label: '🏠 Réseau maison', note: 'Point approximatif, région de Québec · respire', x: '50%', y: '46%' },
-  { label: '💻 Ordi · 1 connecté', note: 'À la maison, localisation approximative seulement', x: '30%', y: '30%' },
-  { label: '📱 Téléphone · 1 connecté', note: 'À la maison, localisation approximative seulement', x: '70%', y: '28%' },
-  { label: '📺 TV · 1 connectée', note: 'À la maison, localisation approximative seulement', x: '66%', y: '66%' },
-  { label: '📱 Déjà connectés avant', note: 'Pas connectés là — compte générique seulement', x: '28%', y: '68%' },
 ]
 
 const alarms: Array<[string, string]> = [
@@ -231,30 +225,9 @@ export default function AuditPage() {
         </section>
 
         <section className="audit-panel" aria-label="Localisation approximative">
-          <h2>📍 Localisation approximative</h2>
-          <p className="audit-muted">Région de Québec, Bell — ville/région seulement, jamais une adresse exacte. Chaque patte a sa description.</p>
-          <div className="audit-mapbox">
-            <iframe
-              title="Carte localisation approximative — région de Québec"
-              src="https://www.google.com/maps?q=Qu%C3%A9bec%20City%2C%20QC&z=9&output=embed"
-              className="audit-map"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-            {pins.map((pin) => (
-              <div key={pin.label} className="audit-map-pin" style={{ left: pin.x, top: pin.y }} aria-hidden="true">
-                <span>{pin.label}</span><i>🐾</i>
-              </div>
-            ))}
-          </div>
-          <ul className="audit-pins">
-            {pins.map((pin) => (
-              <li key={pin.label}>
-                <div className="audit-pin-label">{pin.label}</div>
-                <div className="audit-note">{pin.note}</div>
-              </li>
-            ))}
-          </ul>
+          <h2>📍 Pins · qui se connecte, par quel protocole</h2>
+          <p className="audit-muted">Cyan : appareils Wi-Fi vus depuis septembre 2026. Ambre : autres protocoles et connexions réseau. Chaque pin dit sa méthode de localisation, sa confiance et son rayon approximatif, avec lien Google Maps. Aucune adresse exacte, aucun GPS inventé. Respire.</p>
+          <AuditPins pins={pinsData} />
         </section>
 
         <section className="audit-panel" aria-label="La Vermine de Québec">
