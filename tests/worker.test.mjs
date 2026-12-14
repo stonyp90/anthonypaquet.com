@@ -111,3 +111,28 @@ test('assets and the CV are served untouched for a French browser', async () => 
   const response = await worker.fetch(request, { CANONICAL_HOST: 'www.anthonypaquet.com', ASSETS: { fetch: () => pdf } })
   assert.equal(response, pdf)
 })
+
+test('/audit visit is logged privately with IP and approximate location', async () => {
+  const logs = []
+  const original = console.log
+  console.log = (line) => logs.push(line)
+  try {
+    const request = new Request('https://www.anthonypaquet.com/audit/', {
+      headers: { 'CF-Connecting-IP': '203.0.113.7', 'User-Agent': 'test-agent' },
+    })
+    Object.defineProperty(request, 'cf', { value: { city: 'Québec', country: 'CA', asOrganization: 'Bell' } })
+    const response = await worker.fetch(request, {
+      CANONICAL_HOST: 'www.anthonypaquet.com',
+      ASSETS: { fetch: () => new Response('<html>audit</html>', { status: 200 }) },
+    })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('X-Audit-Visit-Logged'), '1')
+  } finally {
+    console.log = original
+  }
+  const record = JSON.parse(logs.find((l) => l.includes('audit_visit')))
+  assert.equal(record.ip, '203.0.113.7')
+  assert.equal(record.city, 'Québec')
+  assert.equal(record.isp, 'Bell')
+  assert.equal(record.ua, 'test-agent')
+})

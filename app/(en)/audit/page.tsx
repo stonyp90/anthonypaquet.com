@@ -10,24 +10,24 @@ export const metadata: Metadata = {
 }
 
 type Tone = 'off' | 'none' | 'warn' | 'info'
-const cards: Array<{ icon: string; label: string; value: string; note: string; tone: Tone }> = [
+const cards: Array<{ icon: string; label: string; value: string; note: string; tone: Tone; flash?: boolean }> = [
   { icon: '🛡️', label: 'UPnP · self-opening ports', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '📺', label: 'DLNA media sharing', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
+  { icon: '🐾', label: 'DLNA', value: 'Off', note: 'DLNA media sharing — verified live 14 Dec 2026', tone: 'off', flash: true },
   { icon: '🚪', label: 'Port forwarding', value: 'None', note: 'List empty, verified live', tone: 'none' },
   { icon: '👥', label: 'Guest network', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
   { icon: '🌐', label: 'DMZ', value: 'Off', note: 'No device exposed', tone: 'off' },
   { icon: '🧭', label: 'DDNS', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
   { icon: '📞', label: 'SIP ALG', value: 'Off', note: 'Verified live 14 Dec 2026', tone: 'off' },
-  { icon: '📡', label: 'Streaming relays', value: 'None found', note: 'RTMP / RTSP / SRT — no relay in any check', tone: 'none' },
+  { icon: '🐾', label: 'STREAMING RELAY', value: 'None found', note: 'No RTMP/RTSP/SRT/HLS relay found · Tailscale UPnP forward removed · port forwarding none', tone: 'none', flash: true },
   { icon: '🔐', label: 'WPS', value: 'Being secured', note: 'Clicked off 14 Dec 2026, verification pending', tone: 'warn' },
   { icon: '💻', label: 'Connected devices', value: '3', note: 'Computer · phone · TV, verified live', tone: 'info' },
 ]
 
 const pins: Array<[string, string]> = [
-  ['📍 Home network', 'Approximate Québec area pinpoint'],
-  ['💻 Computer', '1 connected'],
-  ['📱 Phone', '1 connected'],
-  ['📺 TV', '1 connected'],
+  ['🏠 Home network — approximate pinpoint', 'Approximate Québec area pinpoint'],
+  ['💻 Computer — 1 connected, home area', 'Approximate location only'],
+  ['📱 Phone — 1 connected, home area', 'Approximate location only'],
+  ['📺 TV — 1 connected, home area', 'Approximate location only'],
   ['📱 Previously connected phones', 'Seen before, not connected now — generic count only'],
 ]
 
@@ -43,7 +43,7 @@ export default function AuditPage() {
   return (
     <main className="audit-shell">
       <style>{`
-        .audit-shell{position:relative;min-height:100vh;background:radial-gradient(1100px 600px at 80% -10%,rgba(124,58,237,.35),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(14,165,233,.25),transparent 60%),linear-gradient(160deg,#070812,#0b1026 55%,#12081f);color:#e8eaf6;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;padding:72px 24px 96px;overflow:hidden}
+        .audit-shell{position:relative;min-height:100vh;background:radial-gradient(1100px 600px at 80% -10%,rgba(124,58,237,.35),transparent 60%),radial-gradient(900px 500px at -10% 30%,rgba(14,165,233,.25),transparent 60%),linear-gradient(160deg,#070812,#0b1026 55%,#12081f);color:#e8eaf6;font-family:Inter,ui-sans-system,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;line-height:1.6;padding:clamp(40px,8vw,84px) clamp(16px,4vw,32px) 96px;overflow:hidden}
         .audit-wrap{position:relative;z-index:1;max-width:980px;margin:0 auto}
         .audit-kicker{letter-spacing:.28em;text-transform:uppercase;font-size:12px;color:#a5b4fc;font-weight:700}
         .audit-shell h1{font-size:clamp(38px,7vw,68px);line-height:1.02;margin:14px 0 16px;font-weight:900;background:linear-gradient(90deg,#fff,#a5b4fc 55%,#f0abfc);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -52,14 +52,14 @@ export default function AuditPage() {
         .audit-dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 14px #34d399;animation:audit-pulse 2s infinite}
         @keyframes audit-pulse{0%,100%{opacity:1}50%{opacity:.35}}
         .audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:44px 0}
-        .audit-card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,background .25s}
+        .audit-card{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 44px rgba(0,0,0,.35);border-radius:20px;padding:22px;backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,background .25s}
         .audit-card:hover{transform:translateY(-4px);border-color:rgba(165,180,252,.55);background:rgba(255,255,255,.09)}
         .audit-icon{font-size:28px}
         .audit-label{color:#aab0d6;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:12px}
         .audit-value{font-size:30px;font-weight:900;margin:4px 0}
         .audit-value.off{color:#34d399}.audit-value.none{color:#38bdf8}.audit-value.warn{color:#fbbf24}.audit-value.info{color:#f0abfc}
         .audit-note{color:#9aa1c7;font-size:14px}
-        .audit-panel{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:28px;margin:28px 0;backdrop-filter:blur(10px)}
+        .audit-panel{background:linear-gradient(165deg,rgba(255,255,255,.085),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:28px;margin:28px 0;backdrop-filter:blur(10px)}
         .audit-panel h2{margin:0 0 8px;font-size:28px}
         .audit-muted{color:#aab0d6}
         .audit-alarm{border-color:rgba(248,113,113,.5);background:linear-gradient(160deg,rgba(220,38,38,.16),rgba(255,255,255,.04))}
@@ -82,7 +82,19 @@ export default function AuditPage() {
         .audit-video{animation:audit-rise .9s cubic-bezier(.2,.8,.2,1) both,audit-glow 5s ease-in-out infinite}
         .audit-card{animation:audit-rise .7s cubic-bezier(.2,.8,.2,1) both}
         .audit-grid .audit-card:nth-child(2){animation-delay:.06s}.audit-grid .audit-card:nth-child(3){animation-delay:.12s}.audit-grid .audit-card:nth-child(4){animation-delay:.18s}.audit-grid .audit-card:nth-child(5){animation-delay:.24s}.audit-grid .audit-card:nth-child(6){animation-delay:.3s}.audit-grid .audit-card:nth-child(7){animation-delay:.36s}.audit-grid .audit-card:nth-child(8){animation-delay:.42s}.audit-grid .audit-card:nth-child(9){animation-delay:.48s}.audit-grid .audit-card:nth-child(10){animation-delay:.54s}
-        @media (prefers-reduced-motion:reduce){.audit-word,.audit-dot,.audit-wrap>*,.audit-video,.audit-card{animation:none}.audit-card,.audit-channel{transition:none}}
+        @keyframes audit-flash{0%,100%{opacity:1;color:#fde68a;text-shadow:0 0 18px rgba(251,191,36,.9)}50%{opacity:.25;color:#fff;text-shadow:none}}
+        .audit-flash{font-size:19px;font-weight:900;letter-spacing:.14em;animation:audit-flash 1.1s steps(1) infinite}
+        .audit-ears{display:flex;gap:120px;margin:10px 0 -26px 26px;color:#f0abfc;font-size:30px;text-shadow:0 0 18px rgba(240,171,252,.8)}
+        .audit-whiskers{color:#a5b4fc;letter-spacing:.4em;margin:-6px 0 8px;opacity:.8}
+        .audit-pin{text-align:center}
+        .audit-pin-label{font-weight:800;color:#fff;background:rgba(147,51,234,.35);border:1px solid rgba(240,171,252,.5);border-radius:999px;padding:5px 12px;display:inline-block;font-size:13px}
+        .audit-paw{font-size:28px;margin:8px 0 2px;filter:drop-shadow(0 6px 14px rgba(240,171,252,.55))}
+        .audit-paws{font-size:16px;letter-spacing:.7em;opacity:.55;margin-top:22px;text-align:center;transform:rotate(-3deg)}
+        .audit-card{border-radius:26px 26px 26px 8px}
+        .audit-panel{border-radius:30px 30px 30px 10px}
+        @media (max-width:640px){.audit-grid{grid-template-columns:1fr 1fr;gap:12px}.audit-card{padding:16px}.audit-value{font-size:23px}.audit-flash{font-size:15px}.audit-ears{gap:74px;margin-left:14px}.audit-map{height:300px}.audit-panel{padding:20px}.audit-lede{font-size:16px}}
+        @media (max-width:400px){.audit-grid{grid-template-columns:1fr}}
+        @media (prefers-reduced-motion:reduce){.audit-word,.audit-dot,.audit-wrap>*,.audit-video,.audit-card,.audit-flash{animation:none}.audit-flash{opacity:1;color:#fde68a}.audit-card,.audit-channel{transition:none}}
       `}</style>
       {words.map((word, i) => (
         <span
@@ -100,8 +112,10 @@ export default function AuditPage() {
         </span>
       ))}
       <div className="audit-wrap">
-        <div className="audit-kicker">🐱 Miaou miaou · 14 December 2026</div>
-        <h1>Home Network Audit</h1>
+        <div className="audit-kicker">🐾 Miaou miaou · 14 December 2026 🐾</div>
+        <div className="audit-ears" aria-hidden="true"><span>▲</span><span>▲</span></div>
+        <h1>🐱 Home Network Audit</h1>
+        <div className="audit-whiskers" aria-hidden="true">〰 〰 〰 &nbsp;·&nbsp; 〰 〰 〰</div>
         <p className="audit-lede">
           Redacted status only, refreshed from a private audit stored securely
           and updated daily. No private addresses, device identifiers, network
@@ -130,7 +144,7 @@ export default function AuditPage() {
           {cards.map((c) => (
             <article key={c.label} className="audit-card">
               <div className="audit-icon" aria-hidden="true">{c.icon}</div>
-              <div className="audit-label">{c.label}</div>
+              <div className={c.flash ? 'audit-label audit-flash' : 'audit-label'}>{c.flash ? `⚡ ${c.label} ⚡` : c.label}</div>
               <div className={`audit-value ${c.tone}`}>{c.value}</div>
               <div className="audit-note">{c.note}</div>
             </article>
@@ -165,8 +179,9 @@ export default function AuditPage() {
           />
           <ul className="audit-pins">
             {pins.map(([label, note]) => (
-              <li key={label}>
-                <strong>{label}</strong>
+              <li key={label} className="audit-pin">
+                <div className="audit-pin-label">{label}</div>
+                <div className="audit-paw" aria-hidden="true">🐾</div>
                 <div className="audit-note">{note}</div>
               </li>
             ))}
@@ -185,6 +200,12 @@ export default function AuditPage() {
           <div>
             <MeowBackground />
           </div>
+          <p className="audit-note" style={{ marginTop: 18 }}>
+            🔒 Privacy: visits to this page are logged server-side for the
+            security audit (time, IP address, approximate city/country/ISP,
+            browser). The list is private and never shown publicly.
+          </p>
+          <div className="audit-paws" aria-hidden="true">🐾 🐾 🐾 🐾 🐾 🐾 🐾</div>
         </section>
       </div>
     </main>
