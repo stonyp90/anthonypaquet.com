@@ -51,3 +51,6 @@ __pycache__/
 # Private ScaleForge investor pitch authoring. The pitch stays unpublished
 # until the final review passes and the owner releases it.
 /docs/scaleforge-pitch/
+
+# Private audit scratch data: never commit
+/.scratch-audit/
