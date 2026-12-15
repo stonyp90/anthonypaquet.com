@@ -89,9 +89,10 @@ export default {
     // listed in run_worker_first so this explicit 404 wins over the static
     // assets fallback, which would otherwise answer 200 for unknown paths.
     if (url.pathname === "/audit" || url.pathname.startsWith("/audit/") || url.pathname === "/__audit-visit") {
-      const notFound = await env.ASSETS.fetch(new Request(new URL("/404.html", url), request));
+      const notFound = await env.ASSETS.fetch(new Request(new URL("/404/", url), request));
       const headers = new Headers(notFound.headers);
       headers.set("Cache-Control", "private, no-store");
+      headers.delete("Location");
       return new Response(notFound.body, { status: 404, statusText: "Not Found", headers });
     }
 

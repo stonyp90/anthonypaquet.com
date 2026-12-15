@@ -125,7 +125,7 @@ for (const path of ['/audit', '/audit/', '/audit/allergique-djcat-poster.jpg', '
       },
     })
     assert.equal(response.status, 404)
-    assert.deepEqual(requested, ['/404.html'])
+    assert.deepEqual(requested, ['/404/'])
     assert.match(response.headers.get('Cache-Control'), /no-store/)
     assert.equal(response.headers.get('X-Audit-Visit-Logged'), null)
   })
