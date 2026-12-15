@@ -44,41 +44,8 @@ function languageRedirect(target, extraHeaders = {}) {
   });
 }
 
-// /audit visitor log (Anthony, 14 Dec 2026): every visit to /audit is
-// recorded server-side — timestamp, IP, approximate city/country/ISP from
-// Cloudflare request properties, user-agent. Private only: structured
-// Workers Logs (observability) plus KV when the AUDIT_VISITS binding exists.
-// Visitor IPs are never rendered on the page or anywhere public.
-export function auditVisitRecord(request) {
-  const cf = request.cf ?? {};
-  return {
-    event: "audit_visit",
-    ts: new Date().toISOString(),
-    ip: request.headers.get("CF-Connecting-IP") ?? "unknown",
-    city: cf.city ?? null,
-    region: cf.region ?? null,
-    country: cf.country ?? null,
-    isp: cf.asOrganization ?? null,
-    asn: cf.asn ?? null,
-    ua: request.headers.get("User-Agent") ?? null,
-    path: new URL(request.url).pathname,
-  };
-}
-
-async function logAuditVisit(request, env, ctx) {
-  const record = auditVisitRecord(request);
-  console.log(JSON.stringify(record));
-  if (env.AUDIT_VISITS?.put) {
-    const key = `visit:${record.ts}:${crypto.randomUUID()}`;
-    const write = env.AUDIT_VISITS.put(key, JSON.stringify(record));
-    if (ctx?.waitUntil) ctx.waitUntil(write);
-    else await write;
-  }
-  return record;
-}
-
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     const canonical = env.CANONICAL_HOST;
     if (canonical && url.hostname !== canonical && !url.hostname.endsWith(".workers.dev")) {
@@ -118,18 +85,14 @@ export default {
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
 
-    if (url.pathname === "/__audit-visit") {
-      await logAuditVisit(request, env, ctx);
-      return new Response(null, { status: 204, headers: { "Cache-Control": "private, no-store", "X-Audit-Visit-Logged": "1" } });
-    }
-
-    if (readable && (url.pathname === "/audit" || url.pathname === "/audit/")) {
-      await logAuditVisit(request, env, ctx);
-      const response = await env.ASSETS.fetch(request);
-      const headers = new Headers(response.headers);
-      headers.set("X-Audit-Visit-Logged", "1");
+    // /audit was removed at Anthony's request on 15 Dec 2026. The route is
+    // listed in run_worker_first so this explicit 404 wins over the static
+    // assets fallback, which would otherwise answer 200 for unknown paths.
+    if (url.pathname === "/audit" || url.pathname.startsWith("/audit/") || url.pathname === "/__audit-visit") {
+      const notFound = await env.ASSETS.fetch(new Request(new URL("/404.html", url), request));
+      const headers = new Headers(notFound.headers);
       headers.set("Cache-Control", "private, no-store");
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      return new Response(notFound.body, { status: 404, statusText: "Not Found", headers });
     }
 
     return env.ASSETS.fetch(request);

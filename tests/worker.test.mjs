@@ -112,27 +112,21 @@ test('assets and the CV are served untouched for a French browser', async () => 
   assert.equal(response, pdf)
 })
 
-test('/audit visit is logged privately with IP and approximate location', async () => {
-  const logs = []
-  const original = console.log
-  console.log = (line) => logs.push(line)
-  try {
-    const request = new Request('https://www.anthonypaquet.com/audit/', {
-      headers: { 'CF-Connecting-IP': '203.0.113.7', 'User-Agent': 'test-agent' },
-    })
-    Object.defineProperty(request, 'cf', { value: { city: 'Québec', country: 'CA', asOrganization: 'Bell' } })
-    const response = await worker.fetch(request, {
+for (const path of ['/audit', '/audit/', '/audit/allergique-djcat-poster.jpg', '/__audit-visit']) {
+  test(`${path} answers 404 since the audit page was removed`, async () => {
+    const requested = []
+    const response = await worker.fetch(new Request(`https://www.anthonypaquet.com${path}`), {
       CANONICAL_HOST: 'www.anthonypaquet.com',
-      ASSETS: { fetch: () => new Response('<html>audit</html>', { status: 200 }) },
+      ASSETS: {
+        fetch: (request) => {
+          requested.push(new URL(request.url).pathname)
+          return new Response('<html>not found</html>', { status: 200, headers: { 'Content-Type': 'text/html' } })
+        },
+      },
     })
-    assert.equal(response.status, 200)
-    assert.equal(response.headers.get('X-Audit-Visit-Logged'), '1')
-  } finally {
-    console.log = original
-  }
-  const record = JSON.parse(logs.find((l) => l.includes('audit_visit')))
-  assert.equal(record.ip, '203.0.113.7')
-  assert.equal(record.city, 'Québec')
-  assert.equal(record.isp, 'Bell')
-  assert.equal(record.ua, 'test-agent')
-})
+    assert.equal(response.status, 404)
+    assert.deepEqual(requested, ['/404.html'])
+    assert.match(response.headers.get('Cache-Control'), /no-store/)
+    assert.equal(response.headers.get('X-Audit-Visit-Logged'), null)
+  })
+}
