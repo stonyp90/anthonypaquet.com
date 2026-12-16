@@ -515,39 +515,70 @@ const AUDIT_PINS = [
 ];
 
 
-// Carte temps réel : pins décoratifs autour du centre approximatif du
-// secteur Les Rivières (46.83055, -71.30556, rayon 10 km). Aucun GPS
-// d'appareil prouvé (0/25), aucune adresse exacte. Statuts au relevé du
-// 16 déc. 2026; /audit/live.json (session requise) sert le même instantané
-// horodaté, interrogé aux 30 s par la page.
+// Carte temps réel, positions améliorées par protocole (16 déc. 2026) :
+// aucun GPS d'appareil n'est prouvé (0/25) et aucune adresse exacte n'est
+// affichée. Tous les pins du domicile partagent donc le même centre
+// approximatif du secteur Les Rivières (46.83055, -71.30556) avec un rayon
+// d'incertitude; leur décalage sur la carte est purement schématique, rangé
+// en anneaux par famille de protocole, jamais une coordonnée mesurée.
+// Seuls les relais maillés portent des coordonnées de ville approximatives.
+// TR-069 et la machine virtuelle : coordonnées inconnues, marquées telles.
 const AUDIT_MAP_CENTER = [46.83055, -71.30556];
-const AUDIT_MAP_PINS = [
-  ["Mac", "connecte", 46.84855, -71.30556],
-  ["Pixel-10a", "connecte", 46.85566, -71.29580],
-  ["Samsung TV", "connecte", 46.85999, -71.28091],
-  ["ThinkPad Windows", "connu", 46.84328, -71.28710],
-  ["Roku", "connu", 46.84355, -71.27291],
-  ["Bb-chats", "inconnu", 46.83935, -71.25794],
-  ["Galaxy-A23-5G-UW", "inconnu", 46.83055, -71.27946],
-  ["iPhone", "inconnu", 46.82382, -71.26914],
-  ["R500-U", "inconnu", 46.81255, -71.28156],
-  ["Blink Sync Module 2", "connu", 46.81355, -71.26286],
-  ["Traces randomisées regroupées (17)", "trace", 46.81782, -71.28710],
-  ["Traces fixes non attribuées (10)", "trace", 46.80803, -71.28671],
-  ["Réseau invité fermé", "ferme", 46.79771, -71.29280],
-  ["Passerelle services locaux", "trace", 46.81255, -71.30556],
-  ["UPnP et DLNA fermés", "ferme", 46.80544, -71.31532],
-  ["Gestion fournisseur TR-069", "trace", 46.80111, -71.33021],
-  ["Relais maillé New York", "relais", 40.7128, -74.0060],
-  ["Relais maillé Toronto (mesuré)", "relais", 43.6532, -79.3832],
-  ["Diffusion AirPlay", "trace", 46.82175, -71.35318],
-  ["Diffusion Cast", "trace", 46.83055, -71.33166],
-  ["Edifier Bluetooth", "connu", 46.83728, -71.34198],
-  ["Surfaces fermées ou jamais utilisées", "ferme", 46.84755, -71.34826],
-  ["Filaire Ethernet rien de branché", "ferme", 46.84328, -71.32402],
-  ["Machine virtuelle Muse", "trace", 46.85307, -71.32441],
-  ["Cellulaire du téléphone principal", "connu", 46.86339, -71.31832],
+const AUDIT_PROTOCOL_RINGS = [
+  ["wifi", "Wi-Fi / WPA / DHCP", 78],
+  ["diffusion", "Diffusion locale (AirPlay, Cast, Bluetooth, mDNS)", 128],
+  ["lan", "Services du réseau local (DNS, SMB, UPnP, DLNA, Ethernet)", 172],
+  ["maille", "Maillé et gestion (Tailscale, DERP, TR-069)", 214],
+  ["cellulaire", "Cellulaire", 246],
 ];
+const AUDIT_RELAY_COORDS = {
+  "Réseau privé maillé — relais New York": [40.7128, -74.006],
+  "Relais maillé mesuré — Toronto": [43.6532, -79.3832],
+};
+const AUDIT_UNKNOWN_COORDS = new Set([
+  "Gestion fournisseur TR-069",
+  "Machine virtuelle Muse du réseau maillé",
+]);
+
+function auditProtocolGroup(pin) {
+  const [category, label, , , protocols] = pin;
+  if (category === "wifi") return "wifi";
+  if (/AirPlay|Cast|Bluetooth/.test(label)) return "diffusion";
+  if (/Cellulaire/.test(protocols)) return "cellulaire";
+  if (/Tailscale|DERP|TR-069/.test(protocols)) return "maille";
+  return "lan";
+}
+
+function auditPinStatus(pin) {
+  const [, label, status] = pin;
+  if (AUDIT_RELAY_COORDS[label]) return "relais";
+  if (/inconnu/i.test(label)) return "inconnu";
+  if (/^Connecté/.test(status)) return "connecte";
+  if (/ferme|jamais|aucun/i.test(status)) return "ferme";
+  if (/trace|historique/i.test(status)) return "trace";
+  return "connu";
+}
+
+// Position schématique déterministe : anneau du protocole, angle réparti
+// dans l'anneau. Ne représente ni une pièce, ni un voisin, ni un GPS.
+function auditMapPositions() {
+  const byGroup = new Map(AUDIT_PROTOCOL_RINGS.map(([group]) => [group, []]));
+  AUDIT_PINS.forEach((pin, index) => byGroup.get(auditProtocolGroup(pin)).push(index));
+  const positions = new Array(AUDIT_PINS.length);
+  for (const [group, , ringRadius] of AUDIT_PROTOCOL_RINGS) {
+    const members = byGroup.get(group);
+    members.forEach((pinIndex, slot) => {
+      const angle = (slot / Math.max(members.length, 1)) * Math.PI * 2 - Math.PI / 2;
+      positions[pinIndex] = {
+        group,
+        x: 450 + Math.cos(angle) * ringRadius,
+        y: 300 + Math.sin(angle) * ringRadius,
+      };
+    });
+  }
+  return positions;
+}
+
 const AUDIT_LIVE_SNAPSHOT = {
   releve: "2026-12-16",
   connectes: ["Mac", "Pixel-10a", "Samsung TV"],
@@ -555,24 +586,48 @@ const AUDIT_LIVE_SNAPSHOT = {
   inconnus_deconnectes: ["Bb-chats", "R500-U", "Galaxy-A23-5G-UW", "iPhone"],
   bb_chats: { etat: "déconnecté, sous surveillance aux 30 s depuis le 16 déc. 2026 05:23 EST", part_upload_30j_pct: 22.37 },
   gps_prouve: "0/25",
+  position: "centre approximatif du secteur Les Rivières 46.83055, -71.30556; pins schématiques par protocole; aucun GPS",
 };
 
 function auditMapSvg() {
   const colors = { connecte: "#34d399", inconnu: "#f87171", connu: "#93c5fd", trace: "#a78bfa", ferme: "#64748b", relais: "#fbbf24" };
-  const local = AUDIT_MAP_PINS.filter((pin) => Math.abs(pin[2] - AUDIT_MAP_CENTER[0]) < 1);
-  const dots = local.map(([label, status, lat, lng]) => {
-    const x = 400 + (lng - AUDIT_MAP_CENTER[1]) * 5200;
-    const y = 260 - (lat - AUDIT_MAP_CENTER[0]) * 5200;
-    return `<g><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="${colors[status]}"><title>${label} — ${status} — ${lat}, ${lng} (pin décoratif)</title></circle><text x="${(x + 10).toFixed(0)}" y="${(y + 4).toFixed(0)}" fill="#d3d6f2" font-size="11">${label}</text></g>`;
+  const positions = auditMapPositions();
+  const rings = AUDIT_PROTOCOL_RINGS.map(([, label, radius]) =>
+    `<circle cx="450" cy="300" r="${radius}" fill="none" stroke="#26304f" stroke-dasharray="5 6"/>
+     <text x="458" y="${300 - radius + 14}" fill="#7c86b8" font-size="11">${label}</text>`,
+  ).join("");
+  const dots = AUDIT_PINS.map((pin, index) => {
+    const [, label, status, period, protocols, , , confidence, radiusKm] = pin;
+    const { x, y } = positions[index];
+    const state = auditPinStatus(pin);
+    const coords = AUDIT_RELAY_COORDS[label]
+      ? `ville du relais approx. ${AUDIT_RELAY_COORDS[label].join(", ")}`
+      : AUDIT_UNKNOWN_COORDS.has(label)
+        ? "coordonnées inconnues"
+        : `centre secteur approx. ${AUDIT_MAP_CENTER.join(", ")}, rayon ${radiusKm} km`;
+    return `<g><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${state === "inconnu" ? 13 : 11}" fill="${colors[state]}"><title>${index + 1}. ${label} — ${status} — ${period} — ${protocols} — ${coords} — confiance : ${confidence} — pin schématique, aucun GPS</title></circle><text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" fill="#0a0d28" font-size="11" font-weight="800" text-anchor="middle">${index + 1}</text></g>`;
   }).join("");
-  return `<svg viewBox="0 0 800 520" role="img" aria-label="Carte approximative des appareils, secteur Les Rivières" style="width:100%;height:auto;background:#0a0d28;border-radius:16px">
-    <circle cx="400" cy="260" r="240" fill="none" stroke="#334155" stroke-dasharray="6 6"/>
-    <circle cx="400" cy="260" r="120" fill="none" stroke="#1e293b" stroke-dasharray="4 6"/>
-    <circle cx="400" cy="260" r="5" fill="#f4f2ff"><title>Centre approximatif du secteur Les Rivières 46.83055, -71.30556, rayon 10 km</title></circle>
+  const rows = AUDIT_PINS.map((pin, index) => {
+    const [, label, status, period, protocols, , , confidence, radiusKm] = pin;
+    const groupLabel = AUDIT_PROTOCOL_RINGS.find(([group]) => group === auditProtocolGroup(pin))[1];
+    const coords = AUDIT_RELAY_COORDS[label]
+      ? `${AUDIT_RELAY_COORDS[label].join(", ")} (ville du relais, approx.)`
+      : AUDIT_UNKNOWN_COORDS.has(label)
+        ? "inconnues"
+        : `${AUDIT_MAP_CENTER.join(", ")} (centre du secteur, approx.)`;
+    return `<tr><td>${index + 1}</td><td><strong>${label}</strong><br>${status}</td><td>${groupLabel}<br><span class="note">${protocols}</span></td><td>${period}</td><td>${coords}<br><span class="note">rayon ${radiusKm} km · confiance : ${confidence}</span></td></tr>`;
+  }).join("");
+  return `<svg viewBox="0 0 900 600" role="img" aria-label="Carte schématique des appareils par protocole, secteur Les Rivières, aucun GPS prouvé" style="width:100%;height:auto;background:#0a0d28;border-radius:16px">
+    ${rings}
+    <circle cx="450" cy="300" r="5" fill="#f4f2ff"><title>Centre approximatif du secteur Les Rivières 46.83055, -71.30556</title></circle>
+    <text x="462" y="304" fill="#f4f2ff" font-size="12">Les Rivières 46.83055, -71.30556 (approx.)</text>
     ${dots}
-    <text x="16" y="500" fill="#9aa1c7" font-size="12">Centre secteur Les Rivières 46.83055, -71.30556 · rayon 10 km · GPS prouvé 0/25 · pins décoratifs · relais New York et Toronto hors carte</text>
+    <text x="16" y="582" fill="#9aa1c7" font-size="12">Anneaux = famille de protocole · décalage schématique seulement · GPS prouvé 0/25 · aucune adresse exacte · relais New York et Toronto hors échelle</text>
   </svg>
-  <p class="note">Vert connecté le 16 déc. · rouge inconnu déconnecté · bleu connu · mauve trace · gris fermé. Aucune adresse exacte, aucun GPS.</p>`;
+  <p class="note">Vert connecté le 16 déc. · rouge inconnu déconnecté · bleu connu · mauve trace · gris fermé · jaune relais. Survoler un pin donne statut, dates, protocoles, coordonnées approximatives et confiance.</p>
+  <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13px">
+  <thead><tr><th align="left">#</th><th align="left">Appareil</th><th align="left">Protocole</th><th align="left">Dates prouvées</th><th align="left">Position approximative</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>`;
 }
 
 function auditDatesSection() {
