@@ -277,9 +277,9 @@ const AUDIT_PINS = [
     "Bb-chats — inconnu",
     "Déconnecté le 16 déc. 2026, surveillance active",
     "début inconnu → 2026-12-16 (déconnecté)",
-    "Wi-Fi, WPA, DHCP",
+    "Wi-Fi, WPA, IP statique configurée sur l’appareil",
     "Québec (approx.)",
-    "Appareil ou service connu au domicile; aucun GPS",
+    "Nom vu dans l’administration du routeur au domicile; aucun GPS",
     "élevée pour la ville, nulle pour l'adresse",
     10,
     "Part estimée de 22,37 % de l’upload sur 30 jours selon Bell; aucun volume, destination ou date exacte. Anthony ne reconnaît pas cet appareil."
@@ -586,6 +586,8 @@ const AUDIT_LIVE_SNAPSHOT = {
   inconnus_deconnectes: ["Bb-chats", "R500-U", "Galaxy-A23-5G-UW", "iPhone"],
   bb_chats: { etat: "déconnecté, sous surveillance aux 30 s depuis le 16 déc. 2026 05:23 EST", part_upload_30j_pct: 22.37 },
   gps_prouve: "0/25",
+  locations_exactes_prouvees: "0/25",
+  location_exacte_bb_chats: "inconnue — non prouvée",
   position: "centre approximatif du secteur Les Rivières 46.83055, -71.30556; pins schématiques par protocole; aucun GPS",
 };
 
@@ -605,7 +607,7 @@ function auditMapSvg() {
       : AUDIT_UNKNOWN_COORDS.has(label)
         ? "coordonnées inconnues"
         : `centre secteur approx. ${AUDIT_MAP_CENTER.join(", ")}, rayon ${radiusKm} km`;
-    return `<g><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${state === "inconnu" ? 13 : 11}" fill="${colors[state]}"><title>${index + 1}. ${label} — ${status} — ${period} — ${protocols} — ${coords} — confiance : ${confidence} — pin schématique, aucun GPS</title></circle><text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" fill="#0a0d28" font-size="11" font-weight="800" text-anchor="middle">${index + 1}</text></g>`;
+    return `<g><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${state === "inconnu" ? 13 : 11}" fill="${colors[state]}"><title>${index + 1}. ${label} — ${status} — ${period} — ${protocols} — ${coords} — confiance : ${confidence} — location exacte inconnue — non prouvée · pin schématique, aucun GPS</title></circle><text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" fill="#0a0d28" font-size="11" font-weight="800" text-anchor="middle">${index + 1}</text></g>`;
   }).join("");
   const rows = AUDIT_PINS.map((pin, index) => {
     const [, label, status, period, protocols, , , confidence, radiusKm] = pin;
@@ -615,7 +617,7 @@ function auditMapSvg() {
       : AUDIT_UNKNOWN_COORDS.has(label)
         ? "inconnues"
         : `${AUDIT_MAP_CENTER.join(", ")} (centre du secteur, approx.)`;
-    return `<tr><td>${index + 1}</td><td><strong>${label}</strong><br>${status}</td><td>${groupLabel}<br><span class="note">${protocols}</span></td><td>${period}</td><td>${coords}<br><span class="note">rayon ${radiusKm} km · confiance : ${confidence}</span></td></tr>`;
+    return `<tr><td>${index + 1}</td><td><strong>${label}</strong><br>${status}</td><td>${groupLabel}<br><span class="note">${protocols}</span></td><td>${period}</td><td><strong>Inconnue — non prouvée</strong></td><td>${coords}<br><span class="note">rayon ${radiusKm} km · confiance : ${confidence}</span></td></tr>`;
   }).join("");
   return `<svg viewBox="0 0 900 600" role="img" aria-label="Carte schématique des appareils par protocole, secteur Les Rivières, aucun GPS prouvé" style="width:100%;height:auto;background:#0a0d28;border-radius:16px">
     ${rings}
@@ -624,9 +626,9 @@ function auditMapSvg() {
     ${dots}
     <text x="16" y="582" fill="#9aa1c7" font-size="12">Anneaux = famille de protocole · décalage schématique seulement · GPS prouvé 0/25 · aucune adresse exacte · relais New York et Toronto hors échelle</text>
   </svg>
-  <p class="note">Vert connecté le 16 déc. · rouge inconnu déconnecté · bleu connu · mauve trace · gris fermé · jaune relais. Survoler un pin donne statut, dates, protocoles, coordonnées approximatives et confiance.</p>
+  <p class="note">Vert connecté le 16 déc. · rouge inconnu déconnecté · bleu connu · mauve trace · gris fermé · jaune relais. Survoler un pin donne statut, dates, protocoles, location exacte inconnue, coordonnées approximatives et confiance.</p>
   <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:13px">
-  <thead><tr><th align="left">#</th><th align="left">Appareil</th><th align="left">Protocole</th><th align="left">Dates prouvées</th><th align="left">Position approximative</th></tr></thead>
+  <thead><tr><th align="left">#</th><th align="left">Appareil</th><th align="left">Protocole</th><th align="left">Dates prouvées</th><th align="left">Location exacte</th><th align="left">Position approximative</th></tr></thead>
   <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -658,7 +660,8 @@ function auditPinCard(pin) {
     <p><strong>Statut :</strong> ${status}</p>
     <p><strong>Période prouvée :</strong> ${period}</p>
     <p><strong>Protocoles :</strong> ${protocols}</p>
-    <p><strong>Localisation :</strong> ${location}, rayon approximatif ${radius} km</p>
+    <p><strong>Location exacte :</strong> inconnue — non prouvée</p>
+    <p><strong>Zone approximative :</strong> ${location}, rayon approximatif ${radius} km</p>
     <p><strong>Méthode :</strong> ${method}</p>
     <p><strong>Confiance :</strong> ${confidence}</p>
     ${note ? `<p>${note}</p>` : ""}
@@ -694,8 +697,10 @@ function auditContentResponse() {
        <p>Historique disponible du 23 septembre au 16 décembre 2026 : 25 pins,
           13 Wi-Fi et 12 autres protocoles, 28 adresses matérielles historiques
           et 6 606 mentions dans les logs du 23 septembre au 29 novembre.
-          Aucun GPS d’appareil n’est prouvé; les localisations sont approximatives,
-          au niveau de la ville ou du relais.</p>
+          Aucun GPS d’appareil n’est prouvé et aucune location exacte n’est
+          sourcée : 0/25. Le champ Location exacte est donc « inconnue —
+          non prouvée » pour chaque pin; les zones restantes sont approximatives,
+          au niveau du secteur, de la ville ou du relais.</p>
        <h2>Carte des appareils, temps réel</h2>
        ${auditMapSvg()}
        <p id="live-status">Instantané du 16 décembre 2026. Actualisation automatique aux 30 secondes.</p>

@@ -193,6 +193,10 @@ test('the right password opens a signed HttpOnly session that serves the redacte
   assert.match(body, /46\.83055, -71\.30556/)
   assert.match(body, /coordonnées inconnues|inconnues/)
   assert.match(body, /Dates prouvées/)
+  assert.match(body, /Location exacte/)
+  assert.match(body, /locations exactes|location exacte/i)
+  assert.ok((body.match(/inconnue — non prouvée/gi) || []).length >= 25)
+  assert.match(body, /IP statique configurée sur l’appareil/)
   assert.doesNotMatch(body, /\b\d{1,3}(?:\.\d{1,3}){3}\b|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|SSID/i)
 
   const tampered = await worker.fetch(
