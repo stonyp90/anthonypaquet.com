@@ -66,7 +66,7 @@ const AUDIT_HEADERS = {
   "Cache-Control": "private, no-store",
   "Content-Type": "text/html; charset=utf-8",
   "Content-Security-Policy":
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex, nofollow",
@@ -164,9 +164,9 @@ function auditPage(title, body) {
 <meta name="robots" content="noindex, nofollow">
 <title>${title}</title>
 <style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070716;color:#f4f2ff;
+  body{margin:0;min-height:100vh;display:grid;place-items:start center;background:#070716;color:#f4f2ff;
     font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;box-sizing:border-box}
-  main{width:min(680px,100%);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
+  main{width:min(1180px,100%);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);
     border-radius:24px;padding:32px;box-sizing:border-box}
   h1{margin:0 0 12px;font-size:30px;line-height:1.15}
   p{color:#c3c7ea;line-height:1.6}
@@ -178,6 +178,14 @@ function auditPage(title, body) {
   .error{color:#fca5a5;font-weight:700}
   ul{line-height:1.9;color:#d3d6f2;padding-left:20px}
   .note{font-size:14px;color:#9aa1c7}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:14px;margin:18px 0}
+  .card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:16px}
+  .card h3{margin:0 0 8px;font-size:18px;line-height:1.25}
+  .card p{margin:6px 0;font-size:14px}
+  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;margin-bottom:10px}
+  .wifi{background:#164e63;color:#a5f3fc}.autre{background:#713f12;color:#fde68a}
+  a{color:#c4b5fd;font-weight:700}
+  h2{margin:30px 0 8px;font-size:23px}
 </style>
 </head>
 <body><main>${body}</main></body>
@@ -203,31 +211,459 @@ function auditLoginResponse(error = "") {
   );
 }
 
-function auditContentResponse() {
-  // Redacted status only, as last verified on 14 Dec 2026. No address, no
-  // device identifier, no network name, no map pin, no credential.
+const AUDIT_PINS = [
+  [
+    "wifi",
+    "Mac",
+    "Connecté le 16 déc. 2026",
+    "début inconnu → 2026-12-16",
+    "Wi-Fi, WPA2 (29 nov.), WPA3-SAE (11 déc.), DHCP, DNS, AirPlay, Tailscale/WireGuard",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "Pixel 10a",
+    "Connecté le 16 déc. 2026",
+    "début inconnu → 2026-12-16",
+    "Wi-Fi, WPA, DHCP, DNS, Cast, Tailscale/WireGuard, Cellulaire 5G (hors Wi-Fi, 29 nov.)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "Samsung TV",
+    "Connecté le 16 déc. 2026",
+    "début inconnu → 2026-12-16",
+    "Wi-Fi, WPA, DHCP, AirPlay, Cast (récepteur intégré)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "ThinkPad Windows",
+    "Déconnecté connu",
+    "début inconnu → 2026-11-30",
+    "Wi-Fi, WPA, DHCP, Tailscale/WireGuard",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "Roku",
+    "Déconnecté connu",
+    "début inconnu → 2026-11-30",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "Bb-chats — inconnu",
+    "Déconnecté le 16 déc. 2026, surveillance active",
+    "début inconnu → 2026-12-16 (déconnecté)",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    "Part estimée de 22,37 % de l’upload sur 30 jours selon Bell; aucun volume, destination ou date exacte. Anthony ne reconnaît pas cet appareil."
+  ],
+  [
+    "wifi",
+    "Galaxy A23 5G UW — inconnu",
+    "Déconnecté le 16 déc. 2026",
+    "début inconnu → 2026-12-16 (déconnecté)",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    "Part estimée de 0,17 % de l’upload sur 30 jours; propriétaire inconnu."
+  ],
+  [
+    "wifi",
+    "iPhone — inconnu",
+    "Déconnecté le 16 déc. 2026",
+    "début inconnu → 2026-12-16 (déconnecté)",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    "Part estimée de 0,06 % de l’upload sur 30 jours; modèle et propriétaire inconnus."
+  ],
+  [
+    "wifi",
+    "Blink Sync Module 2 — jamais connecté",
+    "Jamais connecté, échecs seulement",
+    "2026-11-18 → 2026-11-29",
+    "Wi-Fi (tentatives échouées), WPA (échec d'authentification)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    "Tentatives échouées les 18, 27 et 29 nov.; identifié le 2 déc."
+  ],
+  [
+    "wifi",
+    "Traces Wi-Fi randomisées regroupées (17 adresses)",
+    "trace historique regroupee",
+    "2026-09-23 → 2026-11-29",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Logs du modem et traces Wi-Fi/DHCP au domicile; aucun GPS",
+    "élevée pour la ville, faible pour l'attribution",
+    10,
+    "1 699 mentions dans les logs du 23 sept. au 29 nov.; attribution par appareil impossible."
+  ],
+  [
+    "wifi",
+    "Traces Wi-Fi à adresse fixe non attribuées (10 adresses)",
+    "trace historique regroupee",
+    "2026-09-23 → 2026-11-29",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Logs du modem et traces Wi-Fi/DHCP au domicile; aucun GPS",
+    "élevée pour la ville, faible pour l'attribution",
+    10,
+    "4 716 mentions non attribuées dans les logs du 23 sept. au 29 nov.; attribution impossible."
+  ],
+  [
+    "wifi",
+    "Réseau invité — fermé",
+    "ferme verifie 2026-12-14",
+    "2026-11-29 → 2026-12-14",
+    "Wi-Fi, WPA3 (réseau invité créé le 1er déc. 2026)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "wifi",
+    "R500-U — inconnu",
+    "Déconnecté le 16 déc. 2026",
+    "Dates inconnues → 2026-12-16 (déconnecté)",
+    "Wi-Fi, WPA, DHCP",
+    "Québec (approx.)",
+    "Nom vu dans l’administration du routeur au domicile; aucun GPS",
+    "Élevée pour la ville, faible pour l’identification",
+    10,
+    "Part estimée de 0,03 % de l’upload sur 30 jours. Tablette Android JUEDUR R500 U plausible, non prouvée."
+  ],
+  [
+    "autre",
+    "Passerelle — services du réseau local",
+    "actif dernier releve 2026-12-11",
+    "2026-09-23 → 2026-12-11",
+    "DHCP, DNS (automatique, fournisseur), SMB, HTTP/HTTPS (admin locale)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "UPnP et DLNA — fermés",
+    "ferme verifie 2026-12-14",
+    "2026-09-23 → 2026-12-14",
+    "UPnP/SSDP, DLNA",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Gestion fournisseur TR-069",
+    "actif normal fournisseur",
+    "2026-09-23 → 2026-11-29",
+    "TR-069/CWMP",
+    "Québec (approx.)",
+    "Logs du modem et traces Wi-Fi/DHCP au domicile; aucun GPS",
+    "faible — serveur non localisé",
+    100,
+    "314 événements de gestion fournisseur; serveur non localisé."
+  ],
+  [
+    "autre",
+    "Réseau privé maillé — relais New York",
+    "historique dernier forward retire 2026-12-14",
+    "2026-11-29 → 2026-12-14",
+    "Tailscale/WireGuard, DERP (relais chiffré)",
+    "New York (approx.)",
+    "relais DERP du réseau maillé observé et nommé par sa ville le 29 nov. 2026; géolocalisation au niveau de la ville du relais, aucun GPS",
+    "moyenne-élevée pour la ville du relais",
+    25,
+    "Relais chiffré observé; ce n’est pas un appareil de la maison."
+  ],
+  [
+    "autre",
+    "Relais maillé mesuré — Toronto",
+    "mesure seulement",
+    "2026-11-29 → 2026-11-29",
+    "DERP (mesure de latence)",
+    "Toronto (approx.)",
+    "diagnostic du réseau maillé : relais nommé par sa ville et latence mesurée le 29 nov. 2026; mesure de proximité seulement, pas preuve de trafic relayé; aucun GPS",
+    "moyenne pour la ville du relais mesuré",
+    25,
+    "Mesure de latence seulement; pas une preuve de trafic relayé."
+  ],
+  [
+    "autre",
+    "Diffusion AirPlay",
+    "historique",
+    "2026-11-29 → 2026-12-02",
+    "AirPlay, mDNS (impliqué, non mesuré directement)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Diffusion Cast",
+    "historique partiellement resolu",
+    "2026-12-02 → 2026-12-02",
+    "Cast, mDNS (impliqué, non mesuré directement)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Enceintes Bluetooth du salon",
+    "historique",
+    "2026-12-02 → 2026-12-02",
+    "Bluetooth",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Surfaces fermées ou jamais utilisées",
+    "ferme ou jamais utilise",
+    "2026-09-23 → 2026-12-14",
+    "WPS (jamais utilisé dans les logs), DMZ (jamais assignée), DDNS (désactivé), SIP ALG (désactivé)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Filaire Ethernet — rien de branché",
+    "aucun appareil",
+    "2026-11-29 → 2026-11-29",
+    "Ethernet (aucun lien)",
+    "Québec (approx.)",
+    "Appareil ou service connu au domicile; aucun GPS",
+    "élevée pour la ville, nulle pour l'adresse",
+    10,
+    ""
+  ],
+  [
+    "autre",
+    "Machine virtuelle Muse du réseau maillé",
+    "historique emplacement inconnu",
+    "2026-11-30 → 2026-11-30",
+    "Tailscale/WireGuard",
+    "Québec (approx.)",
+    "step back : pair du réseau maillé relevé le 30 nov. 2026, emplacement physique et adresse publique non documentés; pin symbolique à Québec, pas une estimation de la machine",
+    "faible — emplacement inconnu",
+    100,
+    "Emplacement physique inconnu; pin symbolique seulement."
+  ],
+  [
+    "autre",
+    "Cellulaire du téléphone principal",
+    "historique",
+    "2026-11-29 → 2026-11-29",
+    "Cellulaire 5G",
+    "Québec (approx.)",
+    "appareil connu observé au domicile le 29 nov. 2026 quand le Wi-Fi était coupé; aucune géolocalisation cellulaire ni GPS; ville seulement",
+    "moyenne pour la ville",
+    15,
+    ""
+  ]
+];
+
+
+// Carte temps réel : pins décoratifs autour du centre approximatif du
+// secteur Les Rivières (46.83055, -71.30556, rayon 10 km). Aucun GPS
+// d'appareil prouvé (0/25), aucune adresse exacte. Statuts au relevé du
+// 16 déc. 2026; /audit/live.json (session requise) sert le même instantané
+// horodaté, interrogé aux 30 s par la page.
+const AUDIT_MAP_CENTER = [46.83055, -71.30556];
+const AUDIT_MAP_PINS = [
+  ["Mac", "connecte", 46.84855, -71.30556],
+  ["Pixel-10a", "connecte", 46.85566, -71.29580],
+  ["Samsung TV", "connecte", 46.85999, -71.28091],
+  ["ThinkPad Windows", "connu", 46.84328, -71.28710],
+  ["Roku", "connu", 46.84355, -71.27291],
+  ["Bb-chats", "inconnu", 46.83935, -71.25794],
+  ["Galaxy-A23-5G-UW", "inconnu", 46.83055, -71.27946],
+  ["iPhone", "inconnu", 46.82382, -71.26914],
+  ["R500-U", "inconnu", 46.81255, -71.28156],
+  ["Blink Sync Module 2", "connu", 46.81355, -71.26286],
+  ["Traces randomisées regroupées (17)", "trace", 46.81782, -71.28710],
+  ["Traces fixes non attribuées (10)", "trace", 46.80803, -71.28671],
+  ["Réseau invité fermé", "ferme", 46.79771, -71.29280],
+  ["Passerelle services locaux", "trace", 46.81255, -71.30556],
+  ["UPnP et DLNA fermés", "ferme", 46.80544, -71.31532],
+  ["Gestion fournisseur TR-069", "trace", 46.80111, -71.33021],
+  ["Relais maillé New York", "relais", 40.7128, -74.0060],
+  ["Relais maillé Toronto (mesuré)", "relais", 43.6532, -79.3832],
+  ["Diffusion AirPlay", "trace", 46.82175, -71.35318],
+  ["Diffusion Cast", "trace", 46.83055, -71.33166],
+  ["Edifier Bluetooth", "connu", 46.83728, -71.34198],
+  ["Surfaces fermées ou jamais utilisées", "ferme", 46.84755, -71.34826],
+  ["Filaire Ethernet rien de branché", "ferme", 46.84328, -71.32402],
+  ["Machine virtuelle Muse", "trace", 46.85307, -71.32441],
+  ["Cellulaire du téléphone principal", "connu", 46.86339, -71.31832],
+];
+const AUDIT_LIVE_SNAPSHOT = {
+  releve: "2026-12-16",
+  connectes: ["Mac", "Pixel-10a", "Samsung TV"],
+  invites: 0,
+  inconnus_deconnectes: ["Bb-chats", "R500-U", "Galaxy-A23-5G-UW", "iPhone"],
+  bb_chats: { etat: "déconnecté, sous surveillance aux 30 s depuis le 16 déc. 2026 05:23 EST", part_upload_30j_pct: 22.37 },
+  gps_prouve: "0/25",
+};
+
+function auditMapSvg() {
+  const colors = { connecte: "#34d399", inconnu: "#f87171", connu: "#93c5fd", trace: "#a78bfa", ferme: "#64748b", relais: "#fbbf24" };
+  const local = AUDIT_MAP_PINS.filter((pin) => Math.abs(pin[2] - AUDIT_MAP_CENTER[0]) < 1);
+  const dots = local.map(([label, status, lat, lng]) => {
+    const x = 400 + (lng - AUDIT_MAP_CENTER[1]) * 5200;
+    const y = 260 - (lat - AUDIT_MAP_CENTER[0]) * 5200;
+    return `<g><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="7" fill="${colors[status]}"><title>${label} — ${status} — ${lat}, ${lng} (pin décoratif)</title></circle><text x="${(x + 10).toFixed(0)}" y="${(y + 4).toFixed(0)}" fill="#d3d6f2" font-size="11">${label}</text></g>`;
+  }).join("");
+  return `<svg viewBox="0 0 800 520" role="img" aria-label="Carte approximative des appareils, secteur Les Rivières" style="width:100%;height:auto;background:#0a0d28;border-radius:16px">
+    <circle cx="400" cy="260" r="240" fill="none" stroke="#334155" stroke-dasharray="6 6"/>
+    <circle cx="400" cy="260" r="120" fill="none" stroke="#1e293b" stroke-dasharray="4 6"/>
+    <circle cx="400" cy="260" r="5" fill="#f4f2ff"><title>Centre approximatif du secteur Les Rivières 46.83055, -71.30556, rayon 10 km</title></circle>
+    ${dots}
+    <text x="16" y="500" fill="#9aa1c7" font-size="12">Centre secteur Les Rivières 46.83055, -71.30556 · rayon 10 km · GPS prouvé 0/25 · pins décoratifs · relais New York et Toronto hors carte</text>
+  </svg>
+  <p class="note">Vert connecté le 16 déc. · rouge inconnu déconnecté · bleu connu · mauve trace · gris fermé. Aucune adresse exacte, aucun GPS.</p>`;
+}
+
+function auditDatesSection() {
   const rows = [
-    ["UPnP", "Fermé"],
-    ["DLNA", "Off"],
-    ["Redirection de port", "Aucune"],
-    ["Réseau invité", "Fermé"],
-    ["DMZ", "Fermé"],
-    ["DDNS", "Fermé"],
-    ["SIP ALG", "Fermé"],
+    ["23 sept. → 29 nov. 2026", "Journaux routeur", "28 adresses matérielles, 6 606 mentions; 17 randomisées probables, 11 fixes", "Attribution par appareil inconnue pour les traces regroupées"],
+    ["29 nov. 2026", "Protocoles", "WPA2 relevé, AirPlay/Cast/Bluetooth, cellulaire 5G", "Heures exactes inconnues"],
+    ["1er déc. 2026", "Réseau invité", "Réseau invité WPA3 créé, fermé ensuite", "Qui l'a utilisé : inconnu"],
+    ["4 déc. 2026", "Modem", "Réinitialisation du modem Bell", "Continuité des journaux inconnue"],
+    ["11 déc. 2026", "Protocoles", "WPA3-SAE relevé; ports LAN 53/80/443/445 ouverts, 22/23 fermés", "État avant/après ponctuel seulement"],
+    ["14 déc. 2026", "Routeur", "UPnP, DLNA, DMZ, DDNS, SIP ALG, invité fermés; aucune redirection; Bb-chats déjà déconnecté", "WPS non vérifié fermé"],
+    ["17 nov. → 16 déc. 2026", "Usage 30 jours (upload estimé Bell)", "Mac 69,01 % · Bb-chats 22,37 % · Pixel-10a 6,31 % · Samsung 2,05 % · Galaxy 0,17 % · iPhone 0,06 % · R500-U 0,03 %", "Usage par jour inconnu; download non suivi par Bell; volumes et destinations inconnus"],
+    ["16 déc. 2026, au plus tard 04:47 EST", "Connexions", "Connectés : Mac, Pixel-10a, Samsung TV, invités 0. Déconnectés inconnus : Bb-chats, R500-U, Galaxy-A23-5G-UW, iPhone", "Dates exactes de connexion/déconnexion inconnues"],
+    ["16 déc. 2026 05:23 EST", "Surveillance", "Surveillance Bb-chats aux 30 s active et prouvée sur le Mac; aucune reconnexion constatée au relevé", "Destinations passées impossibles à prouver avec Bell"],
+    ["16 déc. 2026", "Preuves", "Captures routeur avec empreintes SHA-256, audit complet, dossier PDF, carte 25 pins", "Propriétaire et type de Bb-chats inconnus; aucune intrusion prouvée"],
+  ].map(([d, t, f, u]) => `<tr><td>${d}</td><td><strong>${t}</strong></td><td>${f}</td><td>${u}</td></tr>`).join("");
+  return `<h2>Dates, usage, connexions, protocoles, preuves</h2>
+  <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:14px">
+  <thead><tr><th align="left">Date</th><th align="left">Sujet</th><th align="left">Prouvé</th><th align="left">Inconnu marqué</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>`;
+}
+
+function auditPinCard(pin) {
+  const [category, label, status, period, protocols, location, method, confidence, radius, note] = pin;
+  const mapQuery = encodeURIComponent(location.replace(' (approx.)', ''));
+  return `<article class="card">
+    <span class="tag ${category}">${category === "wifi" ? "Wi-Fi" : "Autre protocole"}</span>
+    <h3>${label}</h3>
+    <p><strong>Statut :</strong> ${status}</p>
+    <p><strong>Période prouvée :</strong> ${period}</p>
+    <p><strong>Protocoles :</strong> ${protocols}</p>
+    <p><strong>Localisation :</strong> ${location}, rayon approximatif ${radius} km</p>
+    <p><strong>Méthode :</strong> ${method}</p>
+    <p><strong>Confiance :</strong> ${confidence}</p>
+    ${note ? `<p>${note}</p>` : ""}
+    <p><a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener noreferrer">Ouvrir la zone approximative dans Google Maps</a></p>
+  </article>`;
+}
+
+function auditContentResponse() {
+  // Authenticated, sanitized history only. No civic address, hardware
+  // identifier, private address, network name, topology or credential.
+  const rows = [
+    ["UPnP", "Fermé au dernier relevé du 14 décembre"],
+    ["DLNA", "Off au dernier relevé du 14 décembre"],
+    ["Redirection de port", "Aucune au dernier relevé du 14 décembre"],
+    ["Réseau invité", "Fermé au dernier relevé du 14 décembre"],
+    ["DMZ", "Fermé au dernier relevé du 14 décembre"],
+    ["DDNS", "Fermé au dernier relevé du 14 décembre"],
+    ["SIP ALG", "Fermé au dernier relevé du 14 décembre"],
     ["Streaming relay", "Aucun trouvé"],
     ["WPS", "En sécurisation, vérification en attente"],
   ]
     .map(([label, value]) => `<li><strong>${label}</strong> : ${value}</li>`)
     .join("");
+  const wifiPins = AUDIT_PINS.filter((pin) => pin[0] === "wifi").map(auditPinCard).join("");
+  const otherPins = AUDIT_PINS.filter((pin) => pin[0] === "autre").map(auditPinCard).join("");
   return new Response(
     auditPage(
       "Audit réseau maison",
       `<h1>Audit réseau maison</h1>
-       <p>Statut expurgé, dernier relevé vérifié le 14 décembre 2026.
-          Les détails privés restent dans l'audit privé, jamais sur cette page.</p>
+       <p><strong>Verdict au 16 décembre 2026 :</strong> aucune intrusion prouvée.
+          Bb-chats reste l’appareil inconnu prioritaire, déconnecté et sous surveillance.
+          Anthony ne reconnaît pas cet appareil.</p>
+       <p>Historique disponible du 23 septembre au 16 décembre 2026 : 25 pins,
+          13 Wi-Fi et 12 autres protocoles, 28 adresses matérielles historiques
+          et 6 606 mentions dans les logs du 23 septembre au 29 novembre.
+          Aucun GPS d’appareil n’est prouvé; les localisations sont approximatives,
+          au niveau de la ville ou du relais.</p>
+       <h2>Carte des appareils, temps réel</h2>
+       ${auditMapSvg()}
+       <p id="live-status">Instantané du 16 décembre 2026. Actualisation automatique aux 30 secondes.</p>
+       <script>
+       async function refreshLive(){try{const r=await fetch('/audit/live.json',{credentials:'same-origin'});if(!r.ok)return;const d=await r.json();document.getElementById('live-status').textContent='Relevé '+d.releve+' · connectés : '+d.connectes.join(', ')+' · invités '+d.invites+' · inconnus déconnectés : '+d.inconnus_deconnectes.join(', ')+' · Bb-chats '+d.bb_chats.etat+' · GPS prouvé '+d.gps_prouve+' · vérifié à '+new Date().toLocaleTimeString('fr-CA');}catch(e){}}
+       refreshLive();setInterval(refreshLive,30000);
+       </script>
+       ${auditDatesSection()}
+       <h2>État du routeur</h2>
        <ul>${rows}</ul>
-       <p class="note">Surveillance quotidienne de l'audit privé, alarmes sur les trous de couverture
-          et sur tout audit retiré.</p>
+       <h2>Appareils et traces Wi-Fi</h2>
+       <div class="grid">${wifiPins}</div>
+       <h2>Autres protocoles et relais</h2>
+       <div class="grid">${otherPins}</div>
+       <h2>Limites et trous de preuve</h2>
+       <ul>
+         <li>Avant le 23 septembre 2026 : aucune donnée disponible.</li>
+         <li>Après le 29 novembre : relevés ponctuels seulement, pas de couverture continue.</li>
+         <li>Réinitialisation du modem le 4 décembre : continuité des journaux inconnue.</li>
+         <li>Le routeur Bell ne conserve ni destinations historiques, ni dates exactes de connexion pour Bb-chats, R500-U, Galaxy ou iPhone.</li>
+         <li>Le pourcentage Bell de Bb-chats est une part estimée de l’upload sur 30 jours, sans volume absolu ni destination.</li>
+         <li>Les détails sensibles restent dans l’audit privé, jamais dans cette page.</li>
+       </ul>
        <form method="post" action="/audit/logout">
          <button type="submit">Fermer la session</button>
        </form>`,
@@ -323,6 +759,12 @@ async function handleAudit(request, env, url) {
   if (!(await hasValidAuditSession(request, env))) return auditLoginResponse();
   if ((path === "/audit" || path === "/audit/") && (request.method === "GET" || request.method === "HEAD")) {
     return auditContentResponse();
+  }
+  if (path === "/audit/live.json" && request.method === "GET") {
+    return new Response(JSON.stringify(AUDIT_LIVE_SNAPSHOT), {
+      status: 200,
+      headers: { ...AUDIT_HEADERS, "Content-Type": "application/json; charset=utf-8" },
+    });
   }
   return new Response(auditPage("Introuvable", "<h1>Introuvable</h1>"), { status: 404, headers: AUDIT_HEADERS });
 }

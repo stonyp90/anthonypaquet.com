@@ -151,7 +151,7 @@ for (const path of ['/audit', '/audit/', '/audit/anything', '/audit/allergique-d
     assert.equal(response.status, 401)
     const body = await response.text()
     assert.match(body, /type="password"/)
-    assert.doesNotMatch(body, /UPnP|DLNA|WPS|Streaming relay/i)
+    assert.doesNotMatch(body, /UPnP|DLNA|WPS|Streaming relay|Bb-chats|R500-U/i)
     assert.match(response.headers.get('Cache-Control'), /no-store/)
     assert.match(response.headers.get('X-Robots-Tag'), /noindex/)
   })
@@ -184,7 +184,12 @@ test('the right password opens a signed HttpOnly session that serves the redacte
   assert.equal(page.status, 200)
   const body = await page.text()
   assert.match(body, /Audit réseau maison/)
-  assert.doesNotMatch(body, /\b\d{1,3}(?:\.\d{1,3}){3}\b|MAC|SSID/i)
+  assert.match(body, /25 pins/)
+  assert.match(body, /Bb-chats/)
+  assert.match(body, /R500-U/)
+  assert.match(body, /Galaxy A23 5G UW/)
+  assert.match(body, /Aucun GPS/)
+  assert.doesNotMatch(body, /\b\d{1,3}(?:\.\d{1,3}){3}\b|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|SSID/i)
 
   const tampered = await worker.fetch(
     auditRequest('/audit/', { headers: { Cookie: `${session}x` } }),
