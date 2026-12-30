@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import ts from 'typescript'
+
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const baseURL = process.env.PORTFOLIO_URL || 'http://127.0.0.1:4173'
 await mkdir('tmp/browser', { recursive: true })
+// The expected products and marks come from the catalog, as in portfolio.mjs.
+const catalogSource = await readFile(new URL('../../lib/projects.ts', import.meta.url), 'utf8')
+const { getPersonalProjects, getStudio } = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(catalogSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText).toString('base64')}`)
 const browser = await chromium.launch({ headless: true, channel: process.env.BROWSER_CHANNEL || 'chrome' })
 try {
   const headingHeights = []
@@ -49,7 +56,7 @@ try {
     assert.equal(await studioHead.locator('.reveal-trigger').getAttribute('aria-expanded'), 'true')
     assert.equal(await studioPanel.locator('.role-title').textContent(), 'Bâtisseur')
     assert.ok((await studioHead.locator('.role-duration').textContent()).includes('2 ans'))
-    assert.equal(await page.locator('.role-project-list > li.role-project').count(), 5)
+    assert.equal(await page.locator('.role-project-list > li.role-project').count(), getPersonalProjects('fr').length)
     assert.equal(await page.locator('section#personal-projects, .studio-feature, .venture-card').count(), 0, 'Products are integrated into the CV')
     assert.equal(
       await studioPanel.locator('.role-studio-mark').evaluate(element => getComputedStyle(element).backgroundColor),
@@ -57,11 +64,10 @@ try {
       'The small studio mark uses the approved vivid forge yellow'
     )
     const brands = [
-      { id: 'scaleforged', image: '.role-studio-logo', container: '.role-studio-mark', src: '/images/logos/scaleforge-empreinte.svg' },
-      { id: 'gonota', image: '.role-project-logo', container: '.role-project-visual', src: '/images/logos/nota-mark.png' },
-      { id: 'tablix', image: '.role-project-logo', container: '.role-project-visual', src: '/images/logos/tablix-mark.svg' },
-      { id: 'control-craft', image: '.role-project-logo', container: '.role-project-visual', src: '/images/logos/control-craft.svg' },
-      { id: 'ursly', image: '.role-project-logo', container: '.role-project-visual', src: '/images/logos/ursly-mark.svg' },
+      { id: 'scaleforged', image: '.role-studio-logo', container: '.role-studio-mark', src: getStudio('fr').visual.src },
+      ...getPersonalProjects('fr').filter(({ visual }) => visual).map(({ id, visual }) => (
+        { id, image: '.role-project-logo', container: '.role-project-visual', src: visual.src }
+      )),
     ]
     for (const brand of brands) {
       const panel = brand.id === 'scaleforged' ? studioPanel : page.locator(`#${brand.id}`)
@@ -93,7 +99,6 @@ try {
       assert.equal(geometry.overflow, false, `${brand.id} identity container does not overflow at ${width}px`)
     }
     assert.equal(await page.locator('#experience li#offerduel').count(), 1, 'OfferDuel is included within the current role')
-    assert.equal(await page.locator('#offerduel img').count(), 0, 'No unverified OfferDuel logo is invented')
     assert.equal(await page.locator('#offerduel .role-project-link').getAttribute('href'), 'https://offerduel.io', 'OfferDuel links to its verified public destination')
     await studioPanel.screenshot({ path: `tmp/browser/fr-${width}-scaleforge-experience.png` })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)

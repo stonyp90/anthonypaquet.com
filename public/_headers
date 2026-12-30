@@ -1,0 +1,5 @@
+# Cloudflare adds these to every static file it serves.
+# No other site may show these pages inside a frame.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
