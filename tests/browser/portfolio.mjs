@@ -13,6 +13,7 @@ const catalogSource = await readFile(new URL('../../lib/projects.ts', import.met
 const { getPersonalProjects, getStudio } = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(catalogSource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText).toString('base64')}`)
+const visualSrc = (locale, id) => getPersonalProjects(locale).find(project => project.id === id).visual.src
 const projectHrefs = locale => getPersonalProjects(locale).map(({ url }) => url).filter(Boolean)
 const studioRole = locale => ({ title: locale === 'en' ? 'Builder' : 'Bâtisseur', duration: locale === 'en' ? '2 years' : '2 ans', current: locale === 'en' ? 'Current' : 'Actuel' })
 const failures = []
@@ -40,12 +41,12 @@ try {
     assert.equal(await staticStudioPanel.locator('.role-studio-logo').getAttribute('src'), '/images/logos/scaleforge-empreinte.svg')
     assert.equal(await staticPage.locator('#experience #personal-projects.role-projects').count(), 1, 'Projects live inside Experience')
     assert.equal(await staticPage.locator('section#personal-projects, .studio-feature, .venture-card').count(), 0, 'No standalone studio or product-card section remains')
-    assert.equal(await staticPage.locator('.role-project-list > li.role-project').count(), 5, 'All five products are exported inside the current role')
+    assert.equal(await staticPage.locator('.role-project-list > li.role-project').count(), getPersonalProjects(locale).length, 'Every catalog product is exported inside the current role')
     assert.deepEqual(await staticPage.locator('.role-project-name').allTextContents(), getPersonalProjects(locale).map(({ name }) => name))
-    assert.equal(await staticPage.locator('#offerduel img').count(), 0, 'No unverified OfferDuel logo is invented')
+    assert.equal(await staticPage.locator('#offerduel .role-project-logo').getAttribute('src'), visualSrc(locale, 'offerduel'), 'OfferDuel shows its catalog mark')
     assert.equal(await staticPage.locator('#offerduel .role-project-link').getAttribute('href'), 'https://offerduel.io', 'OfferDuel uses its verified destination')
     assert.equal(await staticPage.locator('#offerduel #offer-jewel[aria-hidden="true"]').count(), 1, 'Previous fragment resolves inside OfferDuel')
-    assert.equal(await staticPage.locator('#control-craft #lunorive[aria-hidden="true"]').count(), 1, 'Legacy fragment resolves inside Control Craft')
+    assert.equal(await staticPage.locator('#control-craft, #lunorive').count(), 0, 'Retired Control Craft leaves no entry behind')
     assert.equal(await staticPage.locator('.role-project-list').getAttribute('aria-labelledby'), 'role-projects-heading')
     assert.equal(await staticPage.locator('.site-nav a[href="#personal-projects"]').count(), 0, 'Navigation has no dedicated projects section')
     assert.equal(await staticPage.locator('.hero-project-link').getAttribute('href'), '#scaleforged', 'Hero opens the current studio role')
@@ -103,11 +104,11 @@ try {
         projectHrefs(locale),
         'Compact project destinations match the verified catalog'
       )
-      assert.equal(await page.locator('.role-project-list > .role-project').count(), 5)
+      assert.equal(await page.locator('.role-project-list > .role-project').count(), getPersonalProjects(locale).length)
       assert.equal(await studioPanel.locator('a[href*="/pitch/"]').count(), 0, 'Pending pitch remains gated')
       assert.equal(await page.locator('#offerduel .role-project-name').textContent(), 'OfferDuel')
       assert.equal(await page.locator('#offerduel .role-project-link').getAttribute('href'), 'https://offerduel.io')
-      assert.equal(await page.locator('#offerduel img').count(), 0, 'No unverified OfferDuel logo is invented')
+      assert.equal(await page.locator('#offerduel .role-project-logo').getAttribute('src'), visualSrc(locale, 'offerduel'), 'OfferDuel shows its catalog mark')
       for (const brand of [getStudio(locale), ...getPersonalProjects(locale)]) {
         const container = brand.id === 'scaleforged' ? studioPanel : page.locator(`#${brand.id}`)
         await container.scrollIntoViewIfNeeded()
@@ -148,10 +149,10 @@ try {
       }
       if (await roles.nth(1).getAttribute('aria-expanded') !== 'true') await roles.nth(1).click()
       assert.equal(await roles.nth(1).getAttribute('aria-expanded'), 'true')
-      for (const fragment of ['control-craft', 'lunorive', 'offerduel', 'offer-jewel', 'personal-projects']) {
+      for (const fragment of [...getPersonalProjects(locale).map(({ id }) => id), 'offer-jewel', 'personal-projects']) {
         await page.evaluate(fragment => { window.location.hash = fragment }, fragment)
         await page.waitForFunction(() => document.querySelector('#scaleforged .reveal-trigger')?.getAttribute('aria-expanded') === 'true')
-        assert.equal(await page.locator(fragment.startsWith('offer') ? '#offerduel' : '#control-craft').isVisible(), true, `#${fragment} reopens the parent studio role`)
+        assert.equal(await page.locator(fragment === 'offer-jewel' ? '#offerduel' : `#${fragment}`).isVisible(), true, `#${fragment} reopens the parent studio role`)
         await roles.nth(1).click()
       }
       assert.equal(errors.length, 0, errors.join('\n'))
